@@ -1,14 +1,19 @@
 import { useState, useEffect, useRef } from 'react'
 import { weekSchedule, sessionLabels, sessionDuration, exercises, circuits, skillMobility, warmup, cooldown, DAY_KEYS } from '../data/workoutData'
 
+const NL_SHORT = ['Zo','Ma','Di','Wo','Do','Vr','Za']
+
 export default function Training({ appState }) {
   const now = new Date()
-  const dayKey = DAY_KEYS[now.getDay()]
+  const todayIdx = now.getDay()
+  const [selectedDay, setSelectedDay] = useState(todayIdx)
   const week = appState.currentWeek
-  const sessionType = (weekSchedule[week] || weekSchedule[1])[dayKey] || 'rest'
+  const schedule = weekSchedule[week] || weekSchedule[1]
+  const dayKey = DAY_KEYS[selectedDay]
+  const sessionType = schedule[dayKey] || 'rest'
 
-  const [completed, setCompleted] = useState({}) // {exId_setIdx: true}
-  const [restTimer, setRestTimer] = useState(null) // {secs, max}
+  const [completed, setCompleted] = useState({})
+  const [restTimer, setRestTimer] = useState(null)
   const [warmupOpen, setWarmupOpen] = useState(false)
   const [cooldownOpen, setCooldownOpen] = useState(false)
   const [done, setDone] = useState(false)
@@ -57,10 +62,35 @@ export default function Training({ appState }) {
 
   if (isRest) {
     return (
-      <div className="px-4 pt-6 text-center">
-        <div className="text-5xl mb-4">😴</div>
-        <h2 className="text-xl font-bold mb-2">Rustdag</h2>
-        <p className="text-[#6b7280] text-sm">Vandaag geen training. Optioneel: 10 min mobility.</p>
+      <div className="px-4 pt-5">
+        <div className="flex gap-1.5 mb-5">
+          {NL_SHORT.map((label, i) => {
+            const sType = schedule[DAY_KEYS[i]] || 'rest'
+            const isToday = i === todayIdx
+            const isSelected = i === selectedDay
+            return (
+              <button
+                key={i}
+                onClick={() => { setSelectedDay(i); setCompleted({}); setDone(false) }}
+                className={`flex-1 flex flex-col items-center py-2 rounded-lg transition-colors text-xs ${
+                  isSelected
+                    ? 'bg-[#22c55e] text-black font-bold'
+                    : isToday
+                    ? 'bg-[#0f2d1a] border border-[#22c55e44] text-[#22c55e]'
+                    : 'bg-[#1a1a1a] text-[#6b7280]'
+                }`}
+              >
+                <span>{label}</span>
+                <span className="text-[8px] mt-0.5">{sType === 'rest' ? '—' : '💪'}</span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="text-center pt-10">
+          <div className="text-5xl mb-4">😴</div>
+          <h2 className="text-xl font-bold mb-2">Rustdag</h2>
+          <p className="text-[#6b7280] text-sm">Geen training. Selecteer een andere dag om in te halen.</p>
+        </div>
       </div>
     )
   }
@@ -77,9 +107,37 @@ export default function Training({ appState }) {
         />
       )}
 
+      {/* Day selector */}
+      <div className="flex gap-1.5 mb-5">
+        {NL_SHORT.map((label, i) => {
+          const sType = schedule[DAY_KEYS[i]] || 'rest'
+          const isRest = sType === 'rest'
+          const isToday = i === todayIdx
+          const isSelected = i === selectedDay
+          return (
+            <button
+              key={i}
+              onClick={() => { setSelectedDay(i); setCompleted({}); setDone(false) }}
+              className={`flex-1 flex flex-col items-center py-2 rounded-lg transition-colors text-xs ${
+                isSelected
+                  ? 'bg-[#22c55e] text-black font-bold'
+                  : isToday
+                  ? 'bg-[#0f2d1a] border border-[#22c55e44] text-[#22c55e]'
+                  : 'bg-[#1a1a1a] text-[#6b7280]'
+              }`}
+            >
+              <span>{label}</span>
+              <span className="text-[8px] mt-0.5">{isRest ? '—' : '💪'}</span>
+            </button>
+          )
+        })}
+      </div>
+
       {/* Header */}
       <div className="mb-5">
-        <p className="text-[#6b7280] text-xs uppercase tracking-wider mb-0.5">Week {week} — Vandaag</p>
+        <p className="text-[#6b7280] text-xs uppercase tracking-wider mb-0.5">
+          Week {week} — {selectedDay === todayIdx ? 'Vandaag' : NL_SHORT[selectedDay]}
+        </p>
         <h1 className="text-xl font-bold">{sessionLabels[sessionType]}</h1>
         <p className="text-xs text-[#6b7280]">{sessionDuration[sessionType]}</p>
       </div>
